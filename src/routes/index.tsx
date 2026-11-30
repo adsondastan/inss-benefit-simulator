@@ -1,23 +1,67 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createElement, useEffect, useState } from "react";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Simulador de Inatro" },
+      { name: "description", content: "O único simulador que explica cada pergunta em áudio e vídeo para garantir tua aprovação no exame!" },
+      { property: "og:title", content: "Simulador de Inatro" },
+      { property: "og:description", content: "O único simulador que explica cada pergunta em áudio e vídeo." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+    links: [
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&display=swap" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
+  const [secs, setSecs] = useState(60);
+  const [viewers, setViewers] = useState(415);
+
+  useEffect(() => {
+    const t = setInterval(() => setSecs((s) => (s > 0 ? s - 1 : 0)), 1000);
+    const v = setInterval(() => setViewers((n) => Math.max(380, n + Math.floor(Math.random() * 7) - 3)), 3000);
+    for (const src of ["https://fast.wistia.com/player.js", "https://fast.wistia.com/embed/q9aw2ryto6.js"]) {
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      if (src.includes("q9aw")) s.type = "module";
+      document.body.appendChild(s);
+    }
+    return () => { clearInterval(t); clearInterval(v); };
+  }, []);
+
+  const mm = String(Math.floor(secs / 60)).padStart(2, "0");
+  const ss = String(secs % 60).padStart(2, "0");
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen bg-white px-2 py-6 sm:px-[50px] sm:py-[50px]">
+      <style>{`wistia-player[media-id='q9aw2ryto6']:not(:defined){background:center / contain no-repeat url('https://fast.wistia.com/embed/medias/q9aw2ryto6/swatch');display:block;filter:blur(5px);padding-top:133.33%;}`}</style>
+      <div
+        className="py-3 text-center font-bold text-white shadow-md"
+        style={{ background: "linear-gradient(90deg,#00b32d,#008c22)", fontFamily: "Arial, sans-serif", fontSize: 20 }}
+      >
+        ⏳ Oferta expira em {mm}:{ss}
+      </div>
+      <h3
+        className="mx-auto mt-12 mb-14 max-w-6xl text-center text-xl sm:text-[32px] leading-snug font-semibold"
+        style={{ color: "#ff6a00", fontFamily: "Montserrat, sans-serif" }}
+      >
+        O único simulador que explica cada pergunta em áudio e vídeo para garantir tua aprovação no exame!
+      </h3>
+      <p className="mb-4 text-center font-bold" style={{ fontFamily: "Montserrat, sans-serif" }}>
+        Assista o video de 1 min e veja como fazer o teste grátuito agora
+      </p>
+      <div className="w-full overflow-hidden rounded-2xl">
+        {createElement("wistia-player", { "media-id": "q9aw2ryto6", aspect: "0.75" })}
+      </div>
+      <p className="mt-4 text-center font-bold" style={{ color: "#d32f2f", fontFamily: "Arial, sans-serif" }}>
+        🔴 {viewers} pessoas estão assistindo agora
+      </p>
     </div>
   );
 }

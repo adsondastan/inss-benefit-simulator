@@ -154,3 +154,9 @@
     color: var(--color-foreground);
   }
 }
+
+#lovable-badge,
+.lovable-badge,
+[data-lovable-badge] {
+  display: none !important;
+}

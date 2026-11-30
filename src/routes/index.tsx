@@ -69,7 +69,7 @@ function Index() {
       {ended && (
         <div className="mt-6 text-center">
           <a
-            href="https://triptronicdigital.systeme.io/teste"
+            href="https://simulador-teste-a.lovable.app/"
             className="inline-block rounded-xl px-8 py-4 text-xl font-bold text-white shadow-lg"
             style={{ background: "linear-gradient(90deg,#00b32d,#008c22)", fontFamily: "Montserrat, sans-serif" }}
           >

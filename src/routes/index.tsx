@@ -21,6 +21,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   const [secs, setSecs] = useState(60);
   const [viewers, setViewers] = useState(415);
+  const [ended, setEnded] = useState(false);
 
   useEffect(() => {
     const t = setInterval(() => setSecs((s) => (s > 0 ? s - 1 : 0)), 1000);
@@ -32,7 +33,13 @@ function Index() {
       if (src.includes("q9aw")) s.type = "module";
       document.body.appendChild(s);
     }
-    return () => { clearInterval(t); clearInterval(v); };
+    const onEnd = () => setEnded(true);
+    const el = document.querySelector("wistia-player");
+    el?.addEventListener("ended", onEnd);
+    const w = window as unknown as { _wq?: unknown[] };
+    w._wq = w._wq || [];
+    w._wq.push({ id: "q9aw2ryto6", onReady: (video: { bind: (e: string, f: () => void) => void }) => video.bind("end", onEnd) });
+    return () => { el?.removeEventListener("ended", onEnd); clearInterval(t); clearInterval(v); };
   }, []);
 
   const mm = String(Math.floor(secs / 60)).padStart(2, "0");
@@ -59,6 +66,17 @@ function Index() {
       <div className="w-full overflow-hidden rounded-2xl">
         {createElement("wistia-player", { "media-id": "q9aw2ryto6", aspect: "0.75" })}
       </div>
+      {ended && (
+        <div className="mt-6 text-center">
+          <a
+            href="https://triptronicdigital.systeme.io/teste"
+            className="inline-block rounded-xl px-8 py-4 text-xl font-bold text-white shadow-lg"
+            style={{ background: "linear-gradient(90deg,#00b32d,#008c22)", fontFamily: "Montserrat, sans-serif" }}
+          >
+            FAZER TESTE AGORA
+          </a>
+        </div>
+      )}
       <p className="mt-4 text-center font-bold" style={{ color: "#d32f2f", fontFamily: "Arial, sans-serif" }}>
         🔴 {viewers} pessoas estão assistindo agora
       </p>

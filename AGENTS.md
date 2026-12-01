@@ -32,3 +32,4 @@ use the editor.
 ## Project rules
 
 - Keep video playback milestone checks in `src/lib/video-progress.ts` with focused unit tests so playback timing stays deterministic and testable.
+- Serve the VSL and social-proof clips as CDN-hosted native video assets; defer non-primary downloads and preserve every source aspect ratio to keep playback fast without cropping.

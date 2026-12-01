@@ -1,6 +1,51 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createElement, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { hasReachedVideoMidpoint } from "@/lib/video-progress";
+
+interface YouTubePlayer {
+  getCurrentTime(): number;
+  getDuration(): number;
+  destroy(): void;
+}
+
+interface YouTubeApi {
+  Player: new (
+    element: HTMLElement,
+    options: {
+      videoId: string;
+      playerVars: { playsinline: number; rel: number };
+      events: { onReady: () => void };
+    },
+  ) => YouTubePlayer;
+}
+
+type YouTubeWindow = Window & {
+  YT?: YouTubeApi;
+  onYouTubeIframeAPIReady?: () => void;
+};
+
+let youtubeApiPromise: Promise<YouTubeApi> | undefined;
+
+function loadYouTubeIframeApi(): Promise<YouTubeApi> {
+  const youtubeWindow = window as YouTubeWindow;
+  if (youtubeWindow.YT?.Player) return Promise.resolve(youtubeWindow.YT);
+  if (youtubeApiPromise) return youtubeApiPromise;
+
+  youtubeApiPromise = new Promise((resolve) => {
+    const previousReady = youtubeWindow.onYouTubeIframeAPIReady;
+    youtubeWindow.onYouTubeIframeAPIReady = () => {
+      previousReady?.();
+      if (youtubeWindow.YT?.Player) resolve(youtubeWindow.YT);
+    };
+
+    const script = document.createElement("script");
+    script.src = "https://www.youtube.com/iframe_api";
+    script.async = true;
+    document.head.appendChild(script);
+  });
+
+  return youtubeApiPromise;
+}
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -23,29 +68,44 @@ function Index() {
   const [secs, setSecs] = useState(60);
   const [viewers, setViewers] = useState(415);
   const [showCtas, setShowCtas] = useState(false);
+  const playerHostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const t = setInterval(() => setSecs((s) => (s > 0 ? s - 1 : 0)), 1000);
     const v = setInterval(() => setViewers((n) => Math.max(380, n + Math.floor(Math.random() * 7) - 3)), 3000);
-    const player = document.querySelector("wistia-player");
-    const updateProgress = () => {
-      const video = player as (Element & { currentTime: number; duration: number }) | null;
-      if (video && hasReachedVideoMidpoint(video.currentTime, video.duration)) {
-        setShowCtas(true);
-      }
+    const host = playerHostRef.current;
+    let player: YouTubePlayer | undefined;
+    let progressInterval: number | undefined;
+    let cancelled = false;
+
+    const initializePlayer = async () => {
+      if (!host) return;
+      const youtube = await loadYouTubeIframeApi();
+      if (cancelled) return;
+
+      const mountPoint = document.createElement("div");
+      host.replaceChildren(mountPoint);
+      player = new youtube.Player(mountPoint, {
+        videoId: "a6ADkq-5Wis",
+        playerVars: { playsinline: 1, rel: 0 },
+        events: {
+          onReady: () => {
+            progressInterval = window.setInterval(() => {
+              if (player && hasReachedVideoMidpoint(player.getCurrentTime(), player.getDuration())) {
+                setShowCtas(true);
+              }
+            }, 500);
+          },
+        },
+      });
     };
-    player?.addEventListener("second-change", updateProgress);
-    player?.addEventListener("loaded-metadata", updateProgress);
-    for (const src of ["https://fast.wistia.com/player.js", "https://fast.wistia.com/embed/q9aw2ryto6.js"]) {
-      const s = document.createElement("script");
-      s.src = src;
-      s.async = true;
-      if (src.includes("q9aw")) s.type = "module";
-      document.body.appendChild(s);
-    }
+
+    void initializePlayer();
+
     return () => {
-      player?.removeEventListener("second-change", updateProgress);
-      player?.removeEventListener("loaded-metadata", updateProgress);
+      cancelled = true;
+      if (progressInterval !== undefined) window.clearInterval(progressInterval);
+      player?.destroy();
       clearInterval(t);
       clearInterval(v);
     };
@@ -72,9 +132,7 @@ function Index() {
       <p className="mb-4 text-center font-bold" style={{ fontFamily: "Montserrat, sans-serif" }}>
         Assista o video de 1 min e veja como fazer o teste grátuito agora
       </p>
-      <div className="w-full overflow-hidden rounded-2xl">
-        {createElement("wistia-player", { "media-id": "q9aw2ryto6", aspect: "0.75" })}
-      </div>
+      <div ref={playerHostRef} className="aspect-video w-full overflow-hidden rounded-2xl" />
       {showCtas && (
         <div className="mt-6 flex flex-col items-center gap-3 text-center">
           <a

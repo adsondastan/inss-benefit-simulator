@@ -89,6 +89,8 @@ function Index() {
           className="block h-auto max-h-[80vh] w-full object-contain"
           src={VSL_VIDEO}
           controls
+          autoPlay
+          muted
           playsInline
           preload="metadata"
           onTimeUpdate={(event) => handleVslProgress(event.currentTarget)}

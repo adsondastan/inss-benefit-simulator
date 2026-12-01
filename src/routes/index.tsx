@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { hasReachedVideoMidpoint } from "@/lib/video-progress";
 
 const VSL_VIDEO = "/__l5e/assets-v1/1d851fdc-6835-4533-ad80-0bd7abab61e8/vsl-inatro.mp4";
@@ -40,6 +40,17 @@ function Index() {
   const [secs, setSecs] = useState(0);
   const [viewers, setViewers] = useState(415);
   const [showCtas, setShowCtas] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const vslRef = useRef<HTMLVideoElement>(null);
+
+  const enableVslSound = () => {
+    const video = vslRef.current;
+    if (!video) return;
+    video.muted = false;
+    video.volume = 1;
+    setSoundEnabled(true);
+    void video.play().catch(() => setSoundEnabled(false));
+  };
 
   useEffect(() => {
     const audience = window.setInterval(
@@ -84,13 +95,14 @@ function Index() {
         Assista ao vídeo completo e veja como fazer o teste grátis agora.
       </p>
 
-      <div className="mx-auto w-full max-w-5xl overflow-hidden rounded-2xl bg-black shadow-lg">
+      <div className="relative mx-auto w-full max-w-5xl overflow-hidden rounded-2xl bg-black shadow-lg">
         <video
+          ref={vslRef}
           className="block h-auto max-h-[80vh] w-full object-contain"
           src={VSL_VIDEO}
           controls
           autoPlay
-          muted
+          muted={!soundEnabled}
           playsInline
           preload="metadata"
           onTimeUpdate={(event) => handleVslProgress(event.currentTarget)}
@@ -100,6 +112,17 @@ function Index() {
         >
           O teu navegador não suporta a reprodução de vídeo.
         </video>
+        {!soundEnabled && (
+          <button
+            type="button"
+            onClick={enableVslSound}
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-xl border-2 border-white bg-black/80 px-6 py-4 text-base font-extrabold uppercase tracking-wide text-white shadow-2xl transition hover:scale-105 hover:bg-black sm:px-8 sm:py-5 sm:text-xl"
+            style={{ fontFamily: "Montserrat, sans-serif" }}
+            aria-label="Ativar o som do vídeo"
+          >
+            🔊 ATIVAR SOM
+          </button>
+        )}
       </div>
 
       {showCtas && (

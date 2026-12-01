@@ -37,24 +37,25 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const [secs, setSecs] = useState(60);
+  const [secs, setSecs] = useState(0);
   const [viewers, setViewers] = useState(415);
   const [showCtas, setShowCtas] = useState(false);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setSecs((s) => (s > 0 ? s - 1 : 0)), 1000);
     const audience = window.setInterval(
       () => setViewers((n) => Math.max(380, n + Math.floor(Math.random() * 7) - 3)),
       3000,
     );
 
     return () => {
-      window.clearInterval(timer);
       window.clearInterval(audience);
     };
   }, []);
 
   const handleVslProgress = (video: HTMLVideoElement) => {
+    if (Number.isFinite(video.duration) && video.duration > 0) {
+      setSecs(Math.max(0, Math.ceil(video.duration - video.currentTime)));
+    }
     if (hasReachedVideoMidpoint(video.currentTime, video.duration)) {
       setShowCtas(true);
     }
@@ -80,7 +81,7 @@ function Index() {
       </h1>
 
       <p className="mb-4 text-center font-bold" style={{ fontFamily: "Montserrat, sans-serif" }}>
-        Assista ao vídeo de 1 minuto e veja como fazer o teste grátis agora.
+        Assista ao vídeo completo e veja como fazer o teste grátis agora.
       </p>
 
       <div className="mx-auto w-full max-w-5xl overflow-hidden rounded-2xl bg-black shadow-lg">
@@ -92,6 +93,8 @@ function Index() {
           preload="metadata"
           onTimeUpdate={(event) => handleVslProgress(event.currentTarget)}
           onLoadedMetadata={(event) => handleVslProgress(event.currentTarget)}
+          onDurationChange={(event) => handleVslProgress(event.currentTarget)}
+          onEnded={() => setSecs(0)}
         >
           O teu navegador não suporta a reprodução de vídeo.
         </video>
